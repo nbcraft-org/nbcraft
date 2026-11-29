@@ -56,7 +56,7 @@ void InventoryScreen_Pocket::_setupPositions()
 
 	m_clippingArea.x = 0;
 	m_clippingArea.y = 0;
-	m_clippingArea.w = Minecraft::GetWidthL();
+	m_clippingArea.w = Gui::InvGuiScale * Minecraft::GetWidthL();
 	m_clippingArea.h = Gui::GuiScale * 24.0f;
 }
 

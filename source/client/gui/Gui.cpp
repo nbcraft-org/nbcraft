@@ -874,8 +874,8 @@ void Gui::renderProgressIndicator(int width, int height, float f)
 
 	_buildFeedbackMeshes();
 
-	float xPos = GuiScale * input.m_feedbackX;
-	float yPos = GuiScale * input.m_feedbackY;
+	float xPos = InvGuiScale * input.m_feedbackX;
+	float yPos = InvGuiScale * input.m_feedbackY;
 
 	if (breakProgress > 0.0f)
 	{
@@ -914,18 +914,18 @@ void Gui::renderProgressIndicator(int width, int height, float f)
 
 		textures.loadAndBindTexture("gui/feedback_outer.png");
 		currentShaderColor = Color::WHITE;
-		blit(GuiScale * xPos - 44.0f, GuiScale * yPos - 44.0f, 0, 0, 88, 88, 256, 256, &m_guiMaterials.ui_overlay_textured);
+		blit(InvGuiScale * xPos - 44.0f, InvGuiScale * yPos - 44.0f, 0, 0, 88, 88, 256, 256, &m_guiMaterials.ui_overlay_textured);
 
 		textures.loadAndBindTexture("gui/feedback_fill.png");
 
 		float halfWidth = (40.0f * smoothProgress + 48.0f) / 2.0f;
 
-		blit(GuiScale * xPos - halfWidth, GuiScale * yPos - halfWidth, 0, 0, halfWidth * 2, halfWidth * 2, 256, 256, &m_guiMaterials.ui_invert_overlay_textured);
+		blit(InvGuiScale * xPos - halfWidth, InvGuiScale * yPos - halfWidth, 0, 0, halfWidth * 2, halfWidth * 2, 256, 256, &m_guiMaterials.ui_invert_overlay_textured);
 	}
 	else if (feedbackAlpha > 0.0f)
 	{
-		float xPos = input.m_feedbackX;
-		float yPos = input.m_feedbackY;
+		float xPos = InvGuiScale * input.m_feedbackX;
+		float yPos = InvGuiScale * input.m_feedbackY;
 
 		HitResult::HitResultType hitType = mc.m_hitResult.m_hitType;
 		float displayAlpha = (hitType == HitResult::ENTITY)

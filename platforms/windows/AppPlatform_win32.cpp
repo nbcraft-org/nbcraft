@@ -141,7 +141,7 @@ bool AppPlatform_win32::doesTextureExist(const std::string& path) const
 
 bool AppPlatform_win32::isTouchscreen() const
 {
-	return false;
+	return true;
 }
 
 bool AppPlatform_win32::hasGamepad() const
