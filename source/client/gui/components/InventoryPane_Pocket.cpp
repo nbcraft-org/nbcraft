@@ -93,6 +93,8 @@ void InventoryPane_Pocket::renderBatch(std::vector<GridItem>& items, float a)
 
         Tesselator& t = Tesselator::instance;
         Textures& textures = *m_minecraft.m_pTextures;
+        
+        textures.loadAndBindTexture("gui/gui.png");
 
         t.begin(0);
         t.voidBeginAndEndCalls(true);
@@ -107,8 +109,6 @@ void InventoryPane_Pocket::renderBatch(std::vector<GridItem>& items, float a)
                 16, 16
             );
         }
-
-        textures.loadAndBindTexture("gui/gui.png");
 
         t.voidBeginAndEndCalls(false);
         t.draw(m_materials.ui_textured);
