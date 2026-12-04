@@ -75,7 +75,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
 		case WM_SIZE:
 		{
-			// Prevent creation of a 0x0 window, can cause crashes, like in GLM on the 3D title logo
 			UINT width = LOWORD(lParam);
 			UINT height = HIWORD(lParam);
 

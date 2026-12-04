@@ -30,8 +30,8 @@ THeader_Pocket::THeader_Pocket(const std::string& text)
 void THeader_Pocket::renderBg(Minecraft* mc, const MenuPointer& pointer)
 {
 	Textures& textures = *mc->m_pTextures;
-	//blitNineSlice(textures, TextureAtlasSprite(iXPos, 0, 66, 26, "gui/touchgui.png", 256, 256), m_xPos, m_yPos, m_width, m_height, 3, &m_materials.ui_textured_and_glcolor);
 
+	// code from 0.3.3, could we get away with a nine slice?
 	textures.loadAndBindTexture("gui/touchgui.png");
 	blit(m_xPos,               m_yPos,                150, 26, 2,           m_height - 1, 2, 25);
 	blit(m_xPos + 2,           m_yPos,                153, 26, m_width - 3, m_height - 1, 8, 25);

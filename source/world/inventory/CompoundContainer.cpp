@@ -71,9 +71,9 @@ std::string CompoundContainer::getName() const
     return m_name;
 }
 
-uint16_t CompoundContainer::getContainerSize() const
+Container::Size CompoundContainer::getContainerSize() const
 {
-    return uint16_t(m_pLeftContainer->getContainerSize() + m_pRightContainer->getContainerSize());
+    return Size(m_pLeftContainer->getContainerSize() + m_pRightContainer->getContainerSize());
 }
 
 int CompoundContainer::getMaxStackSize() const

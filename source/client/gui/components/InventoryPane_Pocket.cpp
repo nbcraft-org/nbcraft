@@ -96,7 +96,7 @@ void InventoryPane_Pocket::renderBatch(std::vector<GridItem>& items, float a)
         
         textures.loadAndBindTexture("gui/gui.png");
 
-        t.begin(0);
+        t.begin(4 * items.size());
         t.voidBeginAndEndCalls(true);
 
         for (size_t i = 0; i < items.size(); i++)

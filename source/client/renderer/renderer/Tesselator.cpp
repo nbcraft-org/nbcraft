@@ -460,7 +460,7 @@ void Tesselator::vertex(float x, float y, float z)
 #ifdef _DEBUG
 	// useful for finding improperly pre-allocated Tesselator calls, reducing these reduces memcpy calls,
 	// which provides SUBSTANTIAL performace gains
-	//assert(!didResize);
+	assert(!didResize);
 #else
 	(void)didResize; // to silence dumb warnings
 #endif

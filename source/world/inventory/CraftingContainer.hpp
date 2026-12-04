@@ -20,7 +20,7 @@ public:
     const ItemStack& getItem(int x, int y);
 
     std::string getName() const override;
-    uint16_t getContainerSize() const override;
+    Size getContainerSize() const override;
 
     ItemStack removeItem(StackID stackId, int amount) override;
     void setItem(StackID stackId, const ItemStack& item) override;

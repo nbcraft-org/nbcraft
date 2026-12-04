@@ -31,9 +31,9 @@ std::string CraftingContainer::getName() const
     return "Crafting";
 }
 
-uint16_t CraftingContainer::getContainerSize() const
+Container::Size CraftingContainer::getContainerSize() const
 {
-    return uint16_t(m_items.size());
+    return Size(m_items.size());
 }
 
 ItemStack CraftingContainer::removeItem(StackID stackId, int count)
