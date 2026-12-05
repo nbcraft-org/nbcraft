@@ -6,6 +6,7 @@
 
 #include "BaseContainer.hpp"
 #include "nbt/ListTag.hpp"
+#include "compat/LimitMacros.h"
 
 class FillingContainer : public BaseContainer
 {

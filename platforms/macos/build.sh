@@ -109,7 +109,7 @@ mv workdir lastworkdir
 
 # Increase this if we ever make a change to the toolchain, for example
 # using a newer cctools-port version, and we need to invalidate the cache.
-toolchainver=3
+toolchainver=4
 if [ "$(cat toolchain/toolchainver 2>/dev/null)" != "$toolchainver" ]; then
     rm -rf toolchain
     outdated_toolchain=1
@@ -157,7 +157,7 @@ if [ -n "$outdated_toolchain" ]; then
         strip "$(realpath toolchain/lib/libtapi.so)"
     fi
 
-    cctools_commit=fee8115127bb849d7481ea0015f181d3ebbd33cf
+    cctools_commit=4bba17227f8bd9db905a16a14ce5c01d9d2c9fa7
     rm -rf cctools-port-*
     wget -O- "https://github.com/Un1q32/cctools-port/archive/$cctools_commit.tar.gz" | tar -xz
 
@@ -168,7 +168,8 @@ if [ -n "$outdated_toolchain" ]; then
         --with-libtapi="$workdir/toolchain" \
         --target=i386-apple-darwin \
         CC=nbc-clang \
-        CXX=nbc-clang++
+        CXX=nbc-clang++ \
+        CFLAGS='-O2 -std=gnu99'
     make -C ld64 -j"$ncpus"
     strip ld64/src/ld/ld
     mv ld64/src/ld/ld ../../toolchain/bin/ld64.ld64
@@ -189,7 +190,7 @@ if [ -n "$outdated_toolchain" ]; then
     if [ "$(uname -s)" != "Darwin" ] && ! command -v ldid >/dev/null; then
         printf '\nBuilding ldid...\n\n'
 
-        ldid_commit=ef330422ef001ef2aa5792f4c6970d69f3c1f478
+        ldid_commit=18255c55405ab1702d8677bf42018eadc76e0b87
         rm -rf ldid-*
         wget -O- "https://github.com/ProcursusTeam/ldid/archive/$ldid_commit.tar.gz" | tar -xz
 
@@ -211,7 +212,7 @@ fi
 
 # Increase this if we ever make a change to the toolchain, for example
 # using a newer GCC version, and we need to invalidate the cache.
-ppctoolchainver=3
+ppctoolchainver=4
 ppc_triple='powerpc-apple-darwin8'
 targets="$targets $ppc_triple"
 if [ "$(cat toolchain-ppc/toolchainver 2>/dev/null)" != "$ppctoolchainver" ]; then
@@ -224,7 +225,7 @@ if [ "$(cat toolchain-ppc/toolchainver 2>/dev/null)" != "$ppctoolchainver" ]; th
     printf '#!/bin/sh\nexit 0\n' > "toolchain-ppc/bin/$ppc_triple-dsymutil"
     chmod +x "toolchain-ppc/bin/$ppc_triple-dsymutil"
 
-    cctools_commit=a35aa0162cb2614e68db577a28fdd903fae47f20
+    cctools_commit=d8a7ebbd401654d5620d1dc12ab3131aec148afa
     rm -rf cctools-port-*
     wget -O- "https://github.com/Un1q32/cctools-port/archive/$cctools_commit.tar.gz" | tar -xz
 
@@ -234,7 +235,8 @@ if [ "$(cat toolchain-ppc/toolchainver 2>/dev/null)" != "$ppctoolchainver" ]; th
         --enable-silent-rules \
         --with-llvm-config=false \
         CC=nbc-clang \
-        CXX=nbc-clang++
+        CXX=nbc-clang++ \
+        CFLAGS='-O2 -std=gnu99'
     make -C ld64 -j"$ncpus"
     strip ld64/src/ld/ld
     mv ld64/src/ld/ld ../../toolchain-ppc/bin/ppc-ld
