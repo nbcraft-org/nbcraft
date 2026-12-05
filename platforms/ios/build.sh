@@ -79,7 +79,7 @@ fi
 
 # Increase this if we ever make a change to the toolchain, for example
 # using a newer cctools-port version, and we need to invalidate the cache.
-toolchainver=1
+toolchainver=2
 if [ "$(cat toolchain/toolchainver 2>/dev/null)" != "$toolchainver" ]; then
     rm -rf toolchain
     outdated_toolchain=1
@@ -111,7 +111,7 @@ if [ -n "$outdated_toolchain" ]; then
     # this step is needed even on macOS since newer versions of Xcode will straight up not let you link for old iOS versions anymore
     printf '\nBuilding toolchain...\n\n'
 
-    cctools_commit=fee8115127bb849d7481ea0015f181d3ebbd33cf
+    cctools_commit=4bba17227f8bd9db905a16a14ce5c01d9d2c9fa7
     rm -rf cctools-port-*
     wget -O- "https://github.com/Un1q32/cctools-port/archive/$cctools_commit.tar.gz" | tar -xz
 
@@ -120,7 +120,8 @@ if [ -n "$outdated_toolchain" ]; then
         --enable-silent-rules \
         --with-llvm-config="$LLVM_CONFIG" \
         CC=nbc-clang \
-        CXX=nbc-clang++
+        CXX=nbc-clang++ \
+        CFLAGS='-O2 -std=gnu99'
     make -C ld64 -j"$ncpus"
     strip ld64/src/ld/ld
     mv ld64/src/ld/ld ../../toolchain/bin/ld64.ld64
@@ -136,7 +137,7 @@ if [ -n "$outdated_toolchain" ]; then
     if [ "$(uname -s)" != "Darwin" ] && ! command -v ldid >/dev/null; then
         printf '\nBuilding ldid...\n\n'
 
-        ldid_commit=ef330422ef001ef2aa5792f4c6970d69f3c1f478
+        ldid_commit=18255c55405ab1702d8677bf42018eadc76e0b87
         rm -rf ldid-*
         wget -O- "https://github.com/ProcursusTeam/ldid/archive/$ldid_commit.tar.gz" | tar -xz
 
