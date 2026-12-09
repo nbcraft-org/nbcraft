@@ -908,4 +908,9 @@ void UIThemeOption::apply()
 	//if (m_pMinecraft->m_pFont)
 	//	m_pMinecraft->m_pFont->clearTextObjectCache();
 	m_pMinecraft->reloadFont();
+
+	if (mc.m_pLocalPlayer)
+	{
+		mc.m_pLocalPlayer->onUiThemeChanged();
+	}
 }
