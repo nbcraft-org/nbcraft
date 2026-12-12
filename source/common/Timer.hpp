@@ -8,16 +8,15 @@
 
 #pragma once
 
-#if defined(_WIN32)
-#define USE_ACCURATE_TIMER
-#endif
-
 class Timer
 {
 public:
 	Timer();
 
 	void advanceTime(bool paused);
+
+	double getTimeS() const { return m_lastUpdateTime; }
+	int getTimeMs() const { return int(m_lastUpdateTime * 1000.0); }
 
 public:
 	double m_lastUpdateTime;

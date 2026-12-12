@@ -1,10 +1,24 @@
 #include "ScrollingPane.hpp"
-#include "common/Utils.hpp"
 #include "client/app/Minecraft.hpp"
 
+// The width of the ScrollBar
 #define C_SCROLLBAR_WIDTH 2.3333f
+
+// The height of the Scrollbar
 #define C_SCROLLBAR_HEIGHT 2.3333f
+
+// The minimum velocity required to show the ScrollBar
+#define C_SCROLLBAR_MIN_SHOW_THRESH 0.05f
+
 #define C_SCROLL_START_DEADZONE 5.0f
+
+// The rate at which the ScrollingPane decelerates
+#define C_SCROLL_DECEL_RATE 0.05f
+
+// The minimum velocity required to animate the movement of the ScrollingPane's contents
+#define C_SCROLL_MIN_ANIM_THRESH 0.01f
+
+// The amount of time (in ms) to constitute a finger/mouse being held down
 #define C_HOLD_DURATION_MS 150
 
 ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& a4, int columns, int itemCount, float scale, const IntRectangle& itemRect)
@@ -27,7 +41,6 @@ ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const In
     m_bounceDamping = 0.0f;
     m_bTrackingStartPosNeedsUpdate = false;
     m_trackingStartTime = 0;
-    m_timeMs = 0;
     m_bCanInteract = true;
     m_bTouchesMoved = false;
     m_touch2 = 0;
@@ -106,14 +119,14 @@ void ScrollingPane::_onHoldItem()
     m_touchBeganTime = -1;
 }
 
-void ScrollingPane::_updateScrollFade(ScrollBar& scrollBar)
+void ScrollingPane::_updateScrollFade(float a, ScrollBar& scrollBar)
 {
     switch (scrollBar.fadeState)
     {
     case ScrollBar::FADE_STOPPED:
         break;
     case ScrollBar::FADE_APPEARING:
-        scrollBar.alpha += 0.33f;
+        scrollBar.alpha += 0.165f * a;
         if (scrollBar.alpha >= 1.0f)
         {
             scrollBar.alpha = 1.0f;
@@ -121,7 +134,7 @@ void ScrollingPane::_updateScrollFade(ScrollBar& scrollBar)
         }
         break;
     case ScrollBar::FADE_DISAPPEARING:
-        scrollBar.alpha -= 0.1f;
+        scrollBar.alpha -= 0.05f * a;
         if (scrollBar.alpha <= 0.0f)
         {
             scrollBar.alpha = 0.0;
@@ -253,7 +266,7 @@ void ScrollingPane::_snapContentOffsetToBounds(bool ignoreScrollbars)
     _setContentOffsetWithAnimation(offset, ignoreScrollbars);
 }
 
-void ScrollingPane::_beginTracking(int time)
+void ScrollingPane::_beginTracking(int timeMs)
 {
     if (m_bTracking)
         return;
@@ -269,7 +282,7 @@ void ScrollingPane::_beginTracking(int time)
     m_trackingStartContentOffset = m_contentOffset;
 
     m_trackingStartPos = m_pointerPos;
-    m_trackingStartTime = (float)time;
+    m_trackingStartTime = timeMs;
 
     m_trackingStartContentOffset2 = m_contentOffset;
 
@@ -278,15 +291,14 @@ void ScrollingPane::_beginTracking(int time)
     m_bTouchesMoved = false;
 }
 
-void ScrollingPane::_startDecelerationAnimation(bool isSubstep)
+void ScrollingPane::_startDecelerationAnimation(int timeMs, bool isSubstep)
 {
     // Calculate distance traveled during tracking
     Vec2 delta(m_contentOffset.x - m_trackingStartContentOffset2.x,
                m_contentOffset.y - m_trackingStartContentOffset2.y);
 
     // Calculate tracking velocity
-    int currentTime = getTimeMs();
-    float timeFactor = ((float)currentTime - m_trackingStartTime) / 15.0f;
+    float timeFactor = float(timeMs - m_trackingStartTime) / 15.0f;
 
     Vec2 velocity = delta / timeFactor;
 
@@ -312,13 +324,13 @@ void ScrollingPane::_startDecelerationAnimation(bool isSubstep)
 
     // Set up bounce mechanics variables
     float thresholdVelocity = 0.33333f;
-    m_bounceTension = 0.03f;
-    m_bounceDamping = 0.08f;
+    m_bounceTension = 0.97f;
+    m_bounceDamping = 0.92f;
 
     if (m_bPagingEnabled)
     {
         thresholdVelocity = 1.3333f;
-        m_bounceTension = 0.15f;
+        m_bounceTension = 0.85f;
     }
 
     // Decelerate if we are in a substep, or if movement speed exceeds the idle threshold
@@ -330,7 +342,6 @@ void ScrollingPane::_startDecelerationAnimation(bool isSubstep)
     {
         m_bDecelerating = true;
         m_bAnimating = true;
-        m_timeMs = getTimeMs();
 
         willBeginDecelerating();
     }
@@ -342,26 +353,15 @@ void ScrollingPane::_stopDecelerationAnimation()
     m_bAnimating = false;
 }
 
-void ScrollingPane::_stepThroughDecelerationAnimation(bool isSubstep)
+void ScrollingPane::_stepThroughDecelerationAnimation(float a)
 {
     if (!m_bDecelerating)
         return;
 
-    int currentTime = getTimeMs();
-
-    // Catch-up frame-stepping if not currently in a recursive substep
-    if (!isSubstep)
-    {
-        float elapsedFrames = ((float)(currentTime - m_timeMs) / 16.667f) + 0.5f;
-        int substeps = floorf(elapsedFrames) - 1.0f;
-        for (int i = 0; i < substeps; ++i)
-        {
-            _stepThroughDecelerationAnimation(true);
-        }
-    }
+    a /= 40;
 
     // Calculate new position based on current velocity
-    Vec2 nextOffset = m_contentOffset + m_scrollVelocity;
+    Vec2 nextOffset = m_contentOffset + (m_scrollVelocity * a);
 
     // Handle clamping when bounce limits are disabled
     if (!hasBounce())
@@ -381,40 +381,31 @@ void ScrollingPane::_stepThroughDecelerationAnimation(bool isSubstep)
         }
     }
 
-    if (isSubstep)
-    {
-        m_contentOffset = nextOffset;
-    }
-    else
-    {
-        _setContentOffset(nextOffset);
-    }
+    _setContentOffset(nextOffset);
 
     // Apply friction/damping to velocity if paging is not enabled
     if (!m_bPagingEnabled)
     {
-        m_scrollVelocity.x *= 0.95f;
-        m_scrollVelocity.y *= 0.95f;
+        float damping = 1.0f - (C_SCROLL_DECEL_RATE * a);
+        m_scrollVelocity.x *= damping;
+        m_scrollVelocity.y *= damping;
     }
 
     float absVelX = Mth::abs(m_scrollVelocity.x);
     float absVelY = Mth::abs(m_scrollVelocity.y);
 
     // Determine whether to continue animating
-    bool continueAnimation = isSubstep;
-    if (!isSubstep)
+    bool continueAnimation = false;
+    if (absVelX > C_SCROLLBAR_MIN_SHOW_THRESH || absVelY > C_SCROLLBAR_MIN_SHOW_THRESH)
     {
-        if (absVelX > 0.05f || absVelY > 0.05f)
+        continueAnimation = true;
+    }
+    else
+    {
+        _hideScrollIndicators();
+        if (absVelX > C_SCROLL_MIN_ANIM_THRESH || absVelY > C_SCROLL_MIN_ANIM_THRESH)
         {
             continueAnimation = true;
-        }
-        else
-        {
-            _hideScrollIndicators();
-            if (absVelX > 0.01f || absVelY > 0.01f)
-            {
-                continueAnimation = true;
-            }
         }
     }
 
@@ -429,6 +420,9 @@ void ScrollingPane::_stepThroughDecelerationAnimation(bool isSubstep)
     // Apply spring tension/damping forces when outside deceleration limits
     if (hasBounce())
     {
+        float bounceTension = 1.0f - (m_bounceTension * a);
+        float bounceDamping = 1.0f - (m_bounceDamping * a);
+
         float diffX = 0.0f;
         if (nextOffset.x < m_decelLimitMin.x)
             diffX = m_decelLimitMin.x - nextOffset.x;
@@ -444,39 +438,34 @@ void ScrollingPane::_stepThroughDecelerationAnimation(bool isSubstep)
         if (diffX != 0.0f)
         {
             if (m_scrollVelocity.x * diffX > 0.0f)
-                m_scrollVelocity.x = m_bounceDamping * diffX;
+                m_scrollVelocity.x = bounceDamping * diffX;
             else
-                m_scrollVelocity.x += diffX * m_bounceTension;
+                m_scrollVelocity.x += diffX * bounceTension;
         }
 
         if (diffY != 0.0f)
         {
             if (m_scrollVelocity.y * diffY > 0.0f)
-                m_scrollVelocity.y = m_bounceDamping * diffY;
+                m_scrollVelocity.y = bounceDamping * diffY;
             else
-                m_scrollVelocity.y += diffY * m_bounceTension;
+                m_scrollVelocity.y += diffY * bounceTension;
         }
-    }
-
-    if (!isSubstep)
-    {
-        m_timeMs = currentTime;
     }
 }
 
-void ScrollingPane::_touchesBegan(int time)
+void ScrollingPane::_touchesBegan(int timeMs)
 {
     if (!m_bCanInteract)
         return;
 
     m_touch1 = 1;
-    _beginTracking(time);
+    _beginTracking(timeMs);
     m_touch2 = 2;
 
     _updateHighlightItem(m_pointerPos);
 }
 
-void ScrollingPane::_touchesEnded(int time)
+void ScrollingPane::_touchesEnded(int timeMs)
 {
     m_touch1 = 0;
 
@@ -486,10 +475,10 @@ void ScrollingPane::_touchesEnded(int time)
     {
         m_bDragging = false;
 
-        if ((time - m_touchesMovedTime) <= 100.0f)
+        if ((timeMs - m_touchesMovedTime) <= 100.0f)
         {
             m_touchesEndedContentOffset = m_contentOffset;
-            _startDecelerationAnimation(false);
+            _startDecelerationAnimation(timeMs, false);
         }
         didEndDragging();
     }
@@ -505,7 +494,7 @@ void ScrollingPane::_touchesEnded(int time)
         else
         {
             m_touchesEndedContentOffset = m_contentOffset;
-            _startDecelerationAnimation(true);
+            _startDecelerationAnimation(timeMs, true);
         }
     }
 
@@ -521,7 +510,7 @@ void ScrollingPane::_touchesEnded(int time)
     m_touch2 = 0;
 }
 
-void ScrollingPane::_touchesMoved(int time)
+void ScrollingPane::_touchesMoved(int timeMs)
 {
     m_bTouchesMoved = true;
 
@@ -539,7 +528,7 @@ void ScrollingPane::_touchesMoved(int time)
         {
             willBeginDragging();
             m_bDragging = true;
-            m_bTrackingStartPosNeedsUpdate = true;
+            //m_bTrackingStartPosNeedsUpdate = true;
 
             if (hasFade())
             {
@@ -559,7 +548,7 @@ void ScrollingPane::_touchesMoved(int time)
     // Determine raw target offsets based on axis lock flags
     Vec2 target;
     target.x = !hasHorizontalScrolling() ? m_contentOffset.x : (diff.x + m_trackingStartContentOffset.x);
-    target.y = !hasVerticalScrolling() ? m_contentOffset.y : (diff.y + m_trackingStartContentOffset.y);
+    target.y = !hasVerticalScrolling()   ? m_contentOffset.y : (diff.y + m_trackingStartContentOffset.y);
 
     Vec2 offset;
 
@@ -608,20 +597,21 @@ void ScrollingPane::_touchesMoved(int time)
     else
     {
         _setContentOffset(offset);
-        m_touchesMovedTime = time;
+        m_touchesMovedTime = timeMs;
     }
 }
 
-void ScrollingPane::_touchesCancelled(int time)
+void ScrollingPane::_touchesCancelled(int timeMs)
 {
-    _touchesEnded(time);
+    _touchesEnded(timeMs);
 }
 
 ScrollingPane::GridItem ScrollingPane::_getItemForPos(const Vec2& pos, bool b)
 {
     Vec2 nPos = pos;
 
-    /* undoing our basePos math from the render function
+    /* we're undoing the following:
+       the basePos math from the render function:
     Vec2 basePos(
         (startItem.screenPos.x - startItem.x) + ((float)m_xPos - m_inverseContentOffset.x),
         (startItem.screenPos.y - startItem.y) + ((float)m_yPos - m_inverseContentOffset.y)
@@ -675,10 +665,9 @@ void ScrollingPane::_updateHighlightItem(const Vec2& pos)
     }
 }
 
-void ScrollingPane::_handleUserInput(const MenuPointer& pointer)
+void ScrollingPane::_handleUserInput(const MenuPointer& pointer, int timeMs)
 {
     Vec2 pointerPos(pointer.x, pointer.y);
-    int currentTime = getTimeMs();
 
     bool hasPointerMoved = m_pointerPos != pointerPos;
     m_pointerPos = pointerPos;
@@ -690,13 +679,13 @@ void ScrollingPane::_handleUserInput(const MenuPointer& pointer)
     {
         if (!pointer.isPressed)
         {
-            _touchesEnded(currentTime);
+            _touchesEnded(timeMs);
             handledTransition = true;
         }
     }
     else if (pointer.isPressed && !m_bPressed && m_area.isInside(m_pointerPos.x, m_pointerPos.y))
     {
-        _touchesBegan(currentTime);
+        _touchesBegan(timeMs);
         handledTransition = true;
     }
 
@@ -705,26 +694,17 @@ void ScrollingPane::_handleUserInput(const MenuPointer& pointer)
     {
         if (m_touch2 > 0 && hasPointerMoved && pointer.isPressed)
         {
-            _touchesMoved(currentTime);
+            _touchesMoved(timeMs);
         }
     }
 
     // Check for hold
-    if (m_touchBeganTime >= 0 && (getTimeMs() - m_touchBeganTime) >= C_HOLD_DURATION_MS)
+    if (m_touchBeganTime >= 0 && (timeMs - m_touchBeganTime) >= C_HOLD_DURATION_MS)
     {
         _onHoldItem();
     }
 
     m_bPressed = pointer.isPressed;
-}
-
-void ScrollingPane::tick()
-{
-    if (hasFade())
-    {
-        _updateScrollFade(m_scrollBarV);
-        _updateScrollFade(m_scrollBarH);
-    }
 }
 
 void ScrollingPane::setSelected(int id, bool isSelected)
@@ -786,23 +766,25 @@ bool ScrollingPane::getGridItemFor_slow(int id, GridItem& result)
 
 void ScrollingPane::render(Minecraft* pMinecraft, const MenuPointer& pointer)
 {
-    float a = pMinecraft->m_timer.m_partialTicks;
+    Timer& timer = pMinecraft->m_timer;
+    float a = timer.m_partialTicks;
+    int timeMs = timer.getTimeMs();
 
-    _handleUserInput(pointer);
-
-    m_timer.advanceTime(false);
+    _handleUserInput(pointer, timeMs);
 
     if (m_bAnimating)
     {
         // Only step deceleration when no active multitouch is present
         if (m_touch2 == 0)
         {
-            for (int i = 0; i < m_timer.m_ticks; ++i)
-            {
-                _stepThroughDecelerationAnimation(false);
-            }
-            m_timeMs = getTimeMs();
+            _stepThroughDecelerationAnimation(a);
         }
+    }
+
+    if (hasFade())
+    {
+        _updateScrollFade(a, m_scrollBarV);
+        _updateScrollFade(a, m_scrollBarH);
     }
 
     std::vector<GridItem> items;
