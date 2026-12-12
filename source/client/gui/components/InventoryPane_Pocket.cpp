@@ -68,7 +68,6 @@ void InventoryPane_Pocket::_drawScrollBar(ScrollBar& scrollBar)
 void InventoryPane_Pocket::tick()
 {
     --m_clickAnimTick;
-    ScrollingPane::tick();
 }
 
 void InventoryPane_Pocket::renderBatch(std::vector<GridItem>& items, float a)
