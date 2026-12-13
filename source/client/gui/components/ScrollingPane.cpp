@@ -41,8 +41,7 @@ ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const In
     m_bounceDamping = 0.0f;
     m_trackingStartTime = 0;
     m_bCanInteract = true;
-    m_bTouch2 = false;
-    m_bTouch1 = true;
+    m_bTouchesActive = false;
     m_touchBeganTime = -1;
     m_touchedId = -1;
     m_selectedItemId = -1;
@@ -453,7 +452,7 @@ void ScrollingPane::_touchesBegan(int timeMs)
     if (!m_bCanInteract)
         return;
 
-    m_bTouch1 = m_bTouch2 = true;
+    m_bTouchesActive = true;
     _beginTracking(timeMs);
 
     _updateHighlightItem(m_pointerPos);
@@ -461,7 +460,7 @@ void ScrollingPane::_touchesBegan(int timeMs)
 
 void ScrollingPane::_touchesEnded(int timeMs)
 {
-    m_bTouch1 = m_bTouch2 = false;
+    m_bTouchesActive = false;
     m_bTracking = false;
 
     if (m_bDragging)
@@ -664,7 +663,7 @@ void ScrollingPane::_handleUserInput(const MenuPointer& pointer, int timeMs)
     bool handledTransition = false;
 
     // Handle touch phase transitions
-    if (m_bTouch1 && m_bPressed)
+    if (m_bTouchesActive && m_bPressed)
     {
         if (!pointer.isPressed)
         {
@@ -681,7 +680,7 @@ void ScrollingPane::_handleUserInput(const MenuPointer& pointer, int timeMs)
     // Handle continuous movement phase (dragging) if no transition occurred
     if (!handledTransition)
     {
-        if (m_bTouch2 && hasPointerMoved && pointer.isPressed)
+        if (m_bTouchesActive && hasPointerMoved && pointer.isPressed)
         {
             _touchesMoved(timeMs);
         }
@@ -764,7 +763,7 @@ void ScrollingPane::render(Minecraft* pMinecraft, const MenuPointer& pointer)
     if (m_bAnimating)
     {
         // Only step deceleration when no active multitouch is present
-        if (!m_bTouch2)
+        if (!m_bTouchesActive)
         {
             _stepThroughDecelerationAnimation(a);
         }

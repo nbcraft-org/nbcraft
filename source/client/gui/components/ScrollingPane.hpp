@@ -147,8 +147,7 @@ protected:
 	int m_trackingStartTime;
 	IntRectangle m_bounds;
 	bool m_bCanInteract;
-	bool m_bTouch2;
-	bool m_bTouch1;
+	bool m_bTouchesActive;
 	int m_touchBeganTime;
 	int m_touchedId;
 	bool* m_selectedById;
