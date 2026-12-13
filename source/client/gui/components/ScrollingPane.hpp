@@ -125,7 +125,6 @@ protected:
 	int m_itemCount;
 	Vec2 m_inverseContentOffset;
 	float m_scale;
-	//float m_guiRatio;
 	IntRectangle m_itemRect;
 	RectangleArea m_area;
 	RectangleArea m_interactArea;
@@ -145,14 +144,11 @@ protected:
 	Vec2 m_trackingStartContentOffset;
 	Vec2 m_trackingStartPos;
 	Vec2 m_trackingStartContentOffset2;
-	bool m_bTrackingStartPosNeedsUpdate;
 	int m_trackingStartTime;
 	IntRectangle m_bounds;
-	//int m_timeMs;
 	bool m_bCanInteract;
-	bool m_bTouchesMoved;
-	int m_touch2;
-	int m_touch1;
+	bool m_bTouch2;
+	bool m_bTouch1;
 	int m_touchBeganTime;
 	int m_touchedId;
 	bool* m_selectedById;
