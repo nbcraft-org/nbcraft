@@ -21,16 +21,15 @@
 // The amount of time (in ms) to constitute a finger/mouse being held down
 #define C_HOLD_DURATION_MS 150
 
-ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& a4, int columns, int itemCount, float scale, const IntRectangle& itemRect)
+ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& itemRect, int columns, int itemCount, float scale)
     : GuiElement(areaRect)
     , m_flags(flags)
     , m_columns(columns)
     , m_itemCount(itemCount)
     , m_scale(scale)
-    , m_itemRect(itemRect.w <= 0 ? a4 : itemRect)
+    , m_itemRect(itemRect)
     , m_area(m_xPos, m_yPos, m_xPos + m_width, m_yPos + m_height)
     , m_interactArea(m_area)
-    , m_bounds(areaRect)
 {
     m_bDragging = false;
     m_bDecelerating = false;
@@ -45,8 +44,6 @@ ScrollingPane::ScrollingPane(Flags flags, const IntRectangle& areaRect, const In
     m_touchBeganTime = -1;
     m_touchedId = -1;
     m_selectedItemId = -1;
-    m_contentWidth = 1;
-    m_contentHeight = 1;
     m_bAnimating = false;
     m_bPressed = false;
     m_pointerPos = Vec2(-9999.0f, -9999.0f);
@@ -149,7 +146,7 @@ void ScrollingPane::_updateVerticalScrollIndicator()
     else
         v3 = 1.0f;
 
-    float v4 = floorf(((float)(m_bounds.h / m_contentHeight) * ((float)m_bounds.h - v3)) + 0.5f);
+    float v4 = floorf(((float)(m_height / m_contentRect.h) * ((float)m_height - v3)) + 0.5f);
     float v5 = Mth::Max(11.333f, v4);
     float v9 = v5;
     float v11;
@@ -161,15 +158,15 @@ void ScrollingPane::_updateVerticalScrollIndicator()
     }
     else
     {
-        if (m_contentOffset.y < (float)(m_bounds.h - m_contentHeight))
+        if (m_contentOffset.y < (float)(m_height - m_contentRect.h))
         {
-            float v14 = Mth::Max((v5 + (float)m_contentHeight - m_bounds.h) + m_contentOffset.y, 2.3333f);
+            float v14 = Mth::Max((v5 + (float)m_contentRect.h - m_height) + m_contentOffset.y, 2.3333f);
             v9 = floorf(v14 + 0.5f);
-            v11 = (float)m_bounds.h - v9 - v3;
+            v11 = (float)m_height - v9 - v3;
         }
         else
         {
-            v11 = (-m_contentOffset.y / (float)(m_contentHeight - m_bounds.h)) * (((float)m_bounds.h - v3) - v5);
+            v11 = (-m_contentOffset.y / (float)(m_contentRect.h - m_height)) * (((float)m_height - v3) - v5);
         }
     }
 
@@ -185,7 +182,7 @@ void ScrollingPane::_updateHorizontalScrollIndicator()
     else
         v3 = 1.0f;
 
-    float v4 = floorf(((float)(m_bounds.w / m_contentWidth) * ((float)m_bounds.w - v3)) + 0.5f);
+    float v4 = floorf(((float)(m_width / m_contentRect.w) * ((float)m_width - v3)) + 0.5f);
     float v5 = Mth::Max(11.333f, v4);
     float v9 = v5;
     float v11;
@@ -197,15 +194,15 @@ void ScrollingPane::_updateHorizontalScrollIndicator()
     }
     else
     {
-        if (m_contentOffset.x < (float)(m_bounds.w - m_contentWidth))
+        if (m_contentOffset.x < (float)(m_width - m_contentRect.w))
         {
-            float v14 = Mth::Max(((v5 + m_contentWidth) - m_bounds.w) + m_contentOffset.x, 2.3333f);
+            float v14 = Mth::Max(((v5 + m_contentRect.w) - m_width) + m_contentOffset.x, 2.3333f);
             v9 = floorf(v14 + 0.5f);
-            v11 = ((float)m_bounds.w - v9) - v3;
+            v11 = ((float)m_width - v9) - v3;
         }
         else
         {
-            v11 = (-m_contentOffset.x / (float)(m_contentWidth - m_bounds.w)) * ((float)(m_bounds.w - v3) - v5);
+            v11 = (-m_contentOffset.x / (float)(m_contentRect.w - m_width)) * ((float)(m_width - v3) - v5);
         }
     }
 
@@ -239,8 +236,8 @@ void ScrollingPane::_setContentOffset(const Vec2& contentOffset)
 
 void ScrollingPane::_adjustContentSize()
 {
-    m_contentWidth  = Mth::Max(m_itemRect.w * m_columns, m_width);
-    m_contentHeight = Mth::Max(m_itemRect.h * m_rows,    m_height);
+    m_contentRect.w  = Mth::Max(m_itemRect.w * m_columns, m_width);
+    m_contentRect.h = Mth::Max(m_itemRect.h * m_rows,    m_height);
 }
 
 void ScrollingPane::_snapContentOffsetToBounds(bool ignoreScrollbars)
@@ -249,8 +246,8 @@ void ScrollingPane::_snapContentOffsetToBounds(bool ignoreScrollbars)
 
     if (m_bPagingEnabled)
     {
-        offset.x = (float)m_bounds.w * floorf((m_contentOffset.x / m_bounds.w) + 0.5f);
-        offset.y = (float)m_bounds.h * floorf((m_contentOffset.y / m_bounds.h) + 0.5f);
+        offset.x = (float)m_width * floorf((m_contentOffset.x / m_width) + 0.5f);
+        offset.y = (float)m_height * floorf((m_contentOffset.y / m_height) + 0.5f);
     }
     else if (hasBounce())
     {
@@ -271,8 +268,8 @@ void ScrollingPane::_beginTracking(int timeMs)
     _stopDecelerationAnimation();
     _adjustContentSize();
 
-    m_minContentOffset.x = (float)(m_bounds.w - m_contentWidth);
-    m_minContentOffset.y = m_bounds.h - m_contentHeight;
+    m_minContentOffset.x = (float)(m_width - m_contentRect.w);
+    m_minContentOffset.y = m_height - m_contentRect.h;
 
     _snapContentOffsetToBounds(false);
 
@@ -306,8 +303,8 @@ void ScrollingPane::_startDecelerationAnimation(int timeMs, bool isSubstep)
     // Calculate clamped page boundaries if paging is enabled
     if (m_bPagingEnabled)
     {
-        float w = m_bounds.w;
-        float h = m_bounds.h;
+        float w = m_width;
+        float h = m_height;
 
         m_decelLimitMin.x = Mth::Max(m_minContentOffset.x, w * floorf(m_touchesEndedContentOffset.x / w));
         m_decelLimitMin.y = Mth::Max(m_minContentOffset.y, h * floorf(m_touchesEndedContentOffset.y / h));
@@ -519,9 +516,9 @@ void ScrollingPane::_touchesMoved(int timeMs)
 
             if (hasFade())
             {
-                if (canScrollH && m_contentWidth > m_bounds.w)
+                if (canScrollH && m_contentRect.w > m_width)
                     m_scrollBarH.fadeState = ScrollBar::FADE_APPEARING;
-                if (canScrollV && m_contentHeight > m_bounds.h)
+                if (canScrollV && m_contentRect.h > m_height)
                     m_scrollBarV.fadeState = ScrollBar::FADE_APPEARING;
             }
         }

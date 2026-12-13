@@ -66,7 +66,7 @@ public:
 	};
 
 public:
-	ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& a4, int columns, int itemCount, float scale, const IntRectangle& itemRect);
+	ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& itemRect, int columns, int itemCount, float scale);
 	~ScrollingPane();
 
 protected:
@@ -144,7 +144,6 @@ protected:
 	Vec2 m_trackingStartContentOffset;
 	Vec2 m_trackingStartPos;
 	int m_trackingStartTime;
-	IntRectangle m_bounds;
 	bool m_bCanInteract;
 	bool m_bTouchesActive;
 	int m_touchBeganTime;
@@ -153,8 +152,7 @@ protected:
 	int m_selectedItemId;
 	ScrollBar m_scrollBarV;
 	ScrollBar m_scrollBarH;
-	int m_contentWidth;
-	int m_contentHeight;
+	IntRectangle m_contentRect;
 	bool m_bAnimating;
 	bool m_bPressed;
 	Vec2 m_pointerPos;

@@ -11,8 +11,7 @@ ItemPane::ItemPane(ICallback& callback, Minecraft& mc, const IntRectangle& areaR
         isVertical ? IntRectangle(0, 0, areaRect.w, 22) : IntRectangle(0, 0, 32, areaRect.h),
         isVertical ? 1 : itemCount,
         itemCount,
-        Gui::GuiScale,
-        IntRectangle()
+        Gui::GuiScale
     )
     , m_minecraft(mc)
     , m_callback(callback)
