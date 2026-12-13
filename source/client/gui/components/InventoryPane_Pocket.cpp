@@ -16,7 +16,7 @@ InventoryPane_Pocket::Materials::Materials()
 }
 
 InventoryPane_Pocket::InventoryPane_Pocket(ICallback& callback, Minecraft& mc, const IntRectangle& areaRect, int width, float paddingH, int itemCount)
-    : ScrollingPane(FLAG_NOSCROLLH | FLAG_SCROLLFADE, areaRect, IntRectangle(0, 0, 32, 32), 0, itemCount, Gui::GuiScale * Minecraft::GetRenderScaleMultiplier(), IntRectangle::ZERO)
+    : ScrollingPane(FLAG_NOSCROLLH | FLAG_SCROLLFADE, areaRect, IntRectangle(0, 0, 32, 32), 0, itemCount, Gui::GuiScale * Minecraft::GetRenderScaleMultiplier())
     , m_callback(callback)
     , m_minecraft(mc)
     , m_startingSlotId(0)
@@ -68,7 +68,6 @@ void InventoryPane_Pocket::_drawScrollBar(ScrollBar& scrollBar)
 void InventoryPane_Pocket::tick()
 {
     --m_clickAnimTick;
-    ScrollingPane::tick();
 }
 
 void InventoryPane_Pocket::renderBatch(std::vector<GridItem>& items, float a)

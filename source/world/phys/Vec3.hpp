@@ -262,8 +262,8 @@ public:
 
 	bool operator!=(const Vec3& b) const
 	{
-		return x != b.x &&
-			   y != b.y &&
+		return x != b.x ||
+			   y != b.y ||
 			   z != b.z;
 	}
 };

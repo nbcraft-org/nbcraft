@@ -32,7 +32,6 @@ class ScrollingPane : public GuiElement
 {
 public:
 	// compiler is mentally deficient
-	using GuiElement::tick;
 	using GuiElement::setSelected;
 
 protected:
@@ -67,7 +66,7 @@ public:
 	};
 
 public:
-	ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& a4, int columns, int itemCount, float scale, const IntRectangle& itemRect);
+	ScrollingPane(Flags flags, const IntRectangle& areaRect, const IntRectangle& itemRect, int columns, int itemCount, float scale);
 	~ScrollingPane();
 
 protected:
@@ -76,27 +75,26 @@ protected:
 	void _hideScrollIndicators();
 	void _onSelect(int id);
 	void _onHoldItem();
-	void _updateScrollFade(ScrollBar& scrollBar);
+	void _updateScrollFade(float a, ScrollBar& scrollBar);
 	void _updateVerticalScrollIndicator();
 	void _updateHorizontalScrollIndicator();
 	void _setContentOffsetWithAnimation(const Vec2& offset, bool ignoreScrollbars);
 	void _setContentOffset(const Vec2& offset);
 	void _adjustContentSize();
 	void _snapContentOffsetToBounds(bool ignoreScrollbars);
-	void _beginTracking(int time);
-	void _startDecelerationAnimation(bool isSubstep);
+	void _beginTracking(int timeMs);
+	void _startDecelerationAnimation(int timeMs, bool isSubstep);
 	void _stopDecelerationAnimation();
-	void _stepThroughDecelerationAnimation(bool isSubstep);
-	void _touchesBegan(int time);
-	void _touchesEnded(int time);
-	void _touchesMoved(int time);
-	void _touchesCancelled(int time);
+	void _stepThroughDecelerationAnimation(float delta);
+	void _touchesBegan(int timeMs);
+	void _touchesEnded(int timeMs);
+	void _touchesMoved(int timeMs);
+	void _touchesCancelled(int timeMs);
 	GridItem _getItemForPos(const Vec2& pos, bool b);
 	void _updateHighlightItem(const Vec2& pos);
-	void _handleUserInput(const MenuPointer& pointer);
+	void _handleUserInput(const MenuPointer& pointer, int timeMs);
 
 public:
-	void tick();
 	void setSelected(int id, bool isSelected);
 	void translate(const Vec2& t);
 	bool getGridItemFor_slow(int id, GridItem& result);
@@ -127,7 +125,6 @@ protected:
 	int m_itemCount;
 	Vec2 m_inverseContentOffset;
 	float m_scale;
-	//float m_guiRatio;
 	IntRectangle m_itemRect;
 	RectangleArea m_area;
 	RectangleArea m_interactArea;
@@ -146,24 +143,16 @@ protected:
 	Vec2 m_minContentOffset;
 	Vec2 m_trackingStartContentOffset;
 	Vec2 m_trackingStartPos;
-	Vec2 m_trackingStartContentOffset2;
-	bool m_bTrackingStartPosNeedsUpdate;
-	float m_trackingStartTime;
-	IntRectangle m_bounds;
-	int m_timeMs;
+	int m_trackingStartTime;
 	bool m_bCanInteract;
-	bool m_bTouchesMoved;
-	int m_touch2;
-	int m_touch1;
+	bool m_bTouchesActive;
 	int m_touchBeganTime;
 	int m_touchedId;
 	bool* m_selectedById;
 	int m_selectedItemId;
 	ScrollBar m_scrollBarV;
 	ScrollBar m_scrollBarH;
-	int m_contentWidth;
-	int m_contentHeight;
-	Timer m_timer;
+	IntRectangle m_contentRect;
 	bool m_bAnimating;
 	bool m_bPressed;
 	Vec2 m_pointerPos;
