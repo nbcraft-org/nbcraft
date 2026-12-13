@@ -281,8 +281,6 @@ void ScrollingPane::_beginTracking(int timeMs)
     m_trackingStartPos = m_pointerPos;
     m_trackingStartTime = timeMs;
 
-    m_trackingStartContentOffset2 = m_contentOffset;
-
     m_bDragging = false;
     m_bTracking = true;
 }
@@ -290,8 +288,8 @@ void ScrollingPane::_beginTracking(int timeMs)
 void ScrollingPane::_startDecelerationAnimation(int timeMs, bool isSubstep)
 {
     // Calculate distance traveled during tracking
-    Vec2 delta(m_contentOffset.x - m_trackingStartContentOffset2.x,
-               m_contentOffset.y - m_trackingStartContentOffset2.y);
+    Vec2 delta(m_contentOffset.x - m_trackingStartContentOffset.x,
+               m_contentOffset.y - m_trackingStartContentOffset.y);
 
     // Calculate tracking velocity
     float timeFactor = float(timeMs - m_trackingStartTime) / 15.0f;

@@ -143,7 +143,6 @@ protected:
 	Vec2 m_minContentOffset;
 	Vec2 m_trackingStartContentOffset;
 	Vec2 m_trackingStartPos;
-	Vec2 m_trackingStartContentOffset2;
 	int m_trackingStartTime;
 	IntRectangle m_bounds;
 	bool m_bCanInteract;
