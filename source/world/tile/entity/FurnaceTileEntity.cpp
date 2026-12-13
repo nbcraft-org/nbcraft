@@ -8,7 +8,7 @@
 #define C_BURN_TIME (200)
 
 FurnaceTileEntity::FurnaceTileEntity()
-    : SimpleContainer(3, "gui.furnace")
+    : SimpleContainer(3, "Furnace")
     , m_litTime(0), m_litDuration(0), m_tickCount(0)
 {
     m_pType = TileEntityType::furnace;
@@ -25,19 +25,21 @@ bool FurnaceTileEntity::_canBurn()
     if (result.isEmpty())
         return false;
 
+    const ItemStack& resultSlot = getItem(2);
+
     // Nothing has started burning yet
-    if (getItem(2).isEmpty())
+    if (resultSlot.isEmpty())
         return true;
 
     // Potential result/current result mismatch
-    if (getItem(2).getItem()->m_itemID != result.getItem()->m_itemID)
+    if (resultSlot.getItem()->m_itemID != result.getItem()->m_itemID)
         return false;
 
-    if (getItem(2).m_count < getMaxStackSize() && getItem(2).m_count < getItem(2).getMaxStackSize())
+    if (resultSlot.m_count < getMaxStackSize() && resultSlot.m_count < resultSlot.getMaxStackSize())
         return true;
 
     // Return if result slot is full
-    return getItem(2).m_count < result.getMaxStackSize();
+    return resultSlot.m_count < result.getMaxStackSize();
 }
 
 void FurnaceTileEntity::_burn()
