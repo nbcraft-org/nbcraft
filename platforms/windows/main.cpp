@@ -119,9 +119,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			else if (wParam == VK_CONTROL)
 				g_AppPlatform.setControlPressed(state == Keyboard::KeyState::DOWN);
 
-			// passthrough syskey
-			if (iMsg == WM_SYSKEYDOWN || iMsg == WM_SYSKEYUP)
-				return DefWindowProc(hWnd, iMsg, wParam, lParam);
 
 			break;
 		}
