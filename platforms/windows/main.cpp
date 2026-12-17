@@ -95,7 +95,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
 		case WM_SYSCHAR:
 		{
-			// avoid all other ALT keystrokes
+			// avoid all other menu keystrokes
 			break;
 		}
 
@@ -104,7 +104,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 		case WM_KEYUP:
 		case WM_KEYDOWN:
 		{
-			// ALT+F4 passthrough
+			// ALT+F4
 			if (iMsg == WM_SYSKEYDOWN && wParam == VK_F4)
 			{
 				PostQuitMessage(0);
@@ -118,6 +118,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 				g_AppPlatform.setShiftPressed(state == Keyboard::KeyState::DOWN);
 			else if (wParam == VK_CONTROL)
 				g_AppPlatform.setControlPressed(state == Keyboard::KeyState::DOWN);
+
+			// passthrough syskey
+			if (iMsg == WM_SYSKEYDOWN || iMsg == WM_SYSKEYUP)
+				return DefWindowProc(hWnd, iMsg, wParam, lParam);
+
 			break;
 		}
 
