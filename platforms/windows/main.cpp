@@ -118,8 +118,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 				g_AppPlatform.setShiftPressed(state == Keyboard::KeyState::DOWN);
 			else if (wParam == VK_CONTROL)
 				g_AppPlatform.setControlPressed(state == Keyboard::KeyState::DOWN);
-
-			LOG(eLogLevel::LOG_INFO, "%d IMSG, %d WPARAM \n", iMsg, wParam);
 			break;
 		}
 
