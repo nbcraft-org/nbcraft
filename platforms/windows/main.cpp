@@ -93,10 +93,24 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 
+		case WM_SYSCHAR:
+		{
+			// avoid all other ALT keystrokes
+			break;
+		}
 
+		case WM_SYSKEYUP:
+		case WM_SYSKEYDOWN:
 		case WM_KEYUP:
 		case WM_KEYDOWN:
 		{
+			// ALT+F4 passthrough
+			if (iMsg == WM_SYSKEYDOWN && wParam == VK_F4)
+			{
+				PostQuitMessage(0);
+				return 0;
+			}
+
 			Keyboard::KeyState state = AppPlatform_win32::GetKeyState(iMsg);
 			Keyboard::feed(state, int(wParam));
 
@@ -105,6 +119,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 			else if (wParam == VK_CONTROL)
 				g_AppPlatform.setControlPressed(state == Keyboard::KeyState::DOWN);
 
+			LOG(eLogLevel::LOG_INFO, "%d IMSG, %d WPARAM \n", iMsg, wParam);
 			break;
 		}
 
@@ -126,7 +141,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
 			break;
 		}
-
 		case WM_DESTROY:
 			PostQuitMessage(0);
 			return 0;

@@ -539,8 +539,10 @@ Keyboard::KeyState AppPlatform_win32::GetKeyState(UINT iMsg)
 {
 	switch (iMsg)
 	{
+	case WM_SYSKEYUP:
 	case WM_KEYUP:
 		return Keyboard::KeyState::UP;
+	case WM_SYSKEYDOWN:
 	case WM_KEYDOWN:
 	default:
 		return Keyboard::KeyState::DOWN;
