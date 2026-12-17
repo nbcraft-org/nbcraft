@@ -7,39 +7,36 @@
 
 using namespace mce;
 
-Mesh::Mesh()
+namespace
 {
-    m_indexCount = 0;
-    m_vertexCount = 0;
-    m_primitiveMode = PRIMITIVE_MODE_NONE;
-    m_indexSize = 0;
-    m_pRawData = nullptr;
+    constexpr unsigned int IMMEDIATE_BUFFER_SIZE = 0x100000; // 1 MB shared dynamic vertex buffer
+}
+
+Mesh::Mesh()
+    : m_vertexCount(0)
+    , m_vertexFormat(VertexFormat::EMPTY)
+    , m_indexCount(0)
+    , m_indexSize(0)
+    , m_primitiveMode(PRIMITIVE_MODE_NONE)
+    , m_pRawData(nullptr)
+{
 }
 
 Mesh::Mesh(const VertexFormat& vertexFormat, unsigned int vertexCount, unsigned int indexCount, uint8_t indexSize, PrimitiveMode primitiveMode, ByteBuffer& data, bool temporary)
-    : m_indexCount(indexCount)
-    , m_vertexCount(vertexCount)
-    , m_primitiveMode(primitiveMode)
+    : m_vertexCount(vertexCount)
     , m_vertexFormat(vertexFormat)
+    , m_indexCount(indexCount)
     , m_indexSize(indexSize)
+    , m_primitiveMode(primitiveMode)
+    , m_pRawData(temporary ? &data : nullptr)
 {
     RenderContext& context = RenderContextImmediate::get();
-
     m_vertexBufferState.createVertexBufferState(context, vertexFormat);
 
-    if (temporary)
+    if (!temporary && !loadRawData(context, data))
     {
-        m_pRawData = &data;
-        //data = nullptr; // @NOTE: NOT SAFE
-    }
-    else
-    {
-        m_pRawData = nullptr;
-        if (!loadRawData(context, data))
-        {
-            assert(false);
-            reset();
-        }
+        assert(false);
+        reset();
     }
 }
 
@@ -50,19 +47,20 @@ Mesh::~Mesh()
 
 void Mesh::_move(Mesh& other)
 {
-    this->m_vertexBuffer = other.m_vertexBuffer;
-    this->m_indexBuffer = other.m_indexBuffer;
-    this->m_vertexCount = other.m_vertexCount;
-    this->m_vertexFormat = other.m_vertexFormat;
-    std::swap(this->m_vertexBufferState, other.m_vertexBufferState);
-    this->m_indexCount = other.m_indexCount;
-    this->m_indexSize = other.m_indexSize;
-    this->m_primitiveMode = other.m_primitiveMode;
-    this->m_pRawData = other.m_pRawData;
+    m_vertexBuffer = other.m_vertexBuffer;
+    m_indexBuffer = other.m_indexBuffer;
+    m_vertexCount = other.m_vertexCount;
+    m_vertexFormat = other.m_vertexFormat;
+    std::swap(m_vertexBufferState, other.m_vertexBufferState);
+    m_indexCount = other.m_indexCount;
+    m_indexSize = other.m_indexSize;
+    m_primitiveMode = other.m_primitiveMode;
+    m_pRawData = other.m_pRawData;
 
     other.m_vertexFormat = VertexFormat::EMPTY;
     other.m_indexCount = 0;
     other.m_vertexCount = 0;
+    other.m_pRawData = nullptr;
 }
 
 void Mesh::reset()
@@ -79,54 +77,42 @@ void Mesh::reset()
 
 bool Mesh::loadRawData(RenderContext& context, ByteBuffer& data)
 {
-    if (!data)
-        return false;
-    if (m_vertexCount <= 2)
-        return false;
-    if (m_primitiveMode == PRIMITIVE_MODE_NONE)
-        return false;
-    if (!m_vertexFormat)
+    if (!data || m_vertexCount <= 2 || m_primitiveMode == PRIMITIVE_MODE_NONE || !m_vertexFormat)
         return false;
 
     data.orphan(); // orphan so the vertex buffer can take ownership
-    
-    unsigned int vertexSize = m_vertexFormat.getVertexSize();
+
+    const unsigned int vertexSize = m_vertexFormat.getVertexSize();
     m_vertexBuffer.createVertexBuffer(context, vertexSize, data, m_vertexCount);
 
     assert(m_indexCount == 0);
     return true;
-
-    /*if (m_indexCount == 0)
-        return true;
-
-    unsigned int index = m_vertexCount * vertexSize;
-    void* indices = &data[index]; // @TODO: this will not work since the vertex buffer will take ownership of the ByteBuffer
-    m_indexBuffer.createIndexBuffer(context, m_indexSize, indices, m_indexCount);
-
-    return true;*/
 }
 
 void Mesh::render(const MaterialPtr& materialPtr, unsigned int startOffset, unsigned int count)
 {
-    RenderContext& context = RenderContextImmediate::get();
+    const bool temporary = (m_pRawData != nullptr);
 
-    if (!isValid())
+    // Быстрый выход до обращения к RenderContext и драйверу GPU
+    if (!m_vertexFormat || m_vertexCount == 0 || (!temporary && !m_vertexBuffer.isValid()))
         return;
 
-    unsigned int vertexCount = (count > 0) ? count : m_vertexCount;
+    const unsigned int vertexCount = (count > 0) ? count : m_vertexCount;
+    if (vertexCount == 0)
+        return;
 
-    if (isTemporary())
+    RenderContext& context = RenderContextImmediate::get();
+
+    if (temporary)
     {
-        ImmediateBuffer& immediateBuffer = context.m_immediateBuffer; 
-
+        ImmediateBuffer& immediateBuffer = context.m_immediateBuffer;
         if (!immediateBuffer.isValid())
         {
             ByteBuffer nothing;
-            // Create 1Mb shared vertex buffer in VRAM
-            immediateBuffer.createDynamicBuffer(context, 1, nothing, 0x100000, BUFFER_TYPE_VERTEX);
+            immediateBuffer.createDynamicBuffer(context, 1, nothing, IMMEDIATE_BUFFER_SIZE, BUFFER_TYPE_VERTEX);
         }
 
-        unsigned int vertexSize = m_vertexFormat.getVertexSize();
+        const unsigned int vertexSize = m_vertexFormat.getVertexSize();
         immediateBuffer.updateBuffer(context, vertexSize, *m_pRawData, vertexCount);
     }
     else
@@ -134,8 +120,7 @@ void Mesh::render(const MaterialPtr& materialPtr, unsigned int startOffset, unsi
         m_vertexBuffer.bindBuffer(context);
     }
 
-    GlobalConstantBufferManager& bufferManager = GlobalConstantBufferManager::getInstance();
-    bufferManager.refreshWorldConstants();
+    GlobalConstantBufferManager::getInstance().refreshWorldConstants();
 
     if (materialPtr)
     {
@@ -147,24 +132,25 @@ void Mesh::render(const MaterialPtr& materialPtr, unsigned int startOffset, unsi
     else
     {
         assert(!"Attempted to render Mesh with NULL MaterialPtr. Maybe a material failed to load?");
+        return;
     }
 
     m_vertexBufferState.bindVertexBufferState(context);
 
     if (m_primitiveMode == PRIMITIVE_MODE_QUAD_LIST)
     {
-        uint8_t indexSize = m_indexSize;
+        const uint8_t indexSize = m_indexSize;
         Buffer& quadIndexBuffer = QuadIndexBuffer::get(context, m_vertexCount, indexSize);
         quadIndexBuffer.bindBuffer(context);
 
-        unsigned int indexCountToDraw = (count > 0) ? count : (m_vertexCount / 4) * 6; // 6 vertecies per quad
+        const unsigned int indexCountToDraw = (count > 0) ? count : (m_vertexCount >> 2) * 6; // 6 vertices per quad
         context.drawIndexed(m_primitiveMode, indexCountToDraw, startOffset, indexSize);
     }
     else if (m_indexCount > 0)
     {
         m_indexBuffer.bindBuffer(context);
-        
-        unsigned int indexCountToDraw = (count > 0) ? count : m_indexCount;
+
+        const unsigned int indexCountToDraw = (count > 0) ? count : m_indexCount;
         context.drawIndexed(m_primitiveMode, indexCountToDraw, startOffset, m_indexSize);
     }
     else
@@ -175,7 +161,7 @@ void Mesh::render(const MaterialPtr& materialPtr, unsigned int startOffset, unsi
 
 bool Mesh::isValid() const
 {
-    return ((m_vertexBuffer.isValid() && m_vertexCount > 0) || isTemporary()) && m_vertexFormat;
+    return (m_vertexCount > 0) && m_vertexFormat && (isTemporary() || m_vertexBuffer.isValid());
 }
 
 bool Mesh::isTemporary() const
